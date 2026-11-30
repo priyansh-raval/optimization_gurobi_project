@@ -54,10 +54,10 @@
 \vspace{2em}
 \end{center}
 
-% Boilerplate only: replace every TODO before submission.
-\newcommand{\todo}[1]{\par\textcolor{urlBlue}{\textbf{TODO:} #1}\par}
-\newcommand{\figureplaceholder}[1]{%
-  \begin{center}\fbox{\parbox[c][1.0in][c]{0.90\textwidth}{\centering #1}}\end{center}}
+% Shows the map if the file exists in figures/, otherwise a framed placeholder
+\newcommand{\mapOrPlaceholder}[1]{%
+  \IfFileExists{figures/#1}{\includegraphics[width=\linewidth]{#1}}{%
+    \fbox{\parbox[c][5cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering \textbf{TODO:} export the $p=5$ assigned-store map\\ to {\footnotesize\texttt{figures/#1}}}}}}
 
 \textbf{Use of AI.}
 Like for Report 1, we chose what to change in the theoretical formulation of the models
@@ -140,49 +140,192 @@ $x_{ij}\in\{0,1\}\quad \forall i\in[M],\ j\in[N]$ & Make customer assignments bi
 
 \clearpage
 \section*{Question 3: Substituting Customer-Level Predictions}
-\question{Why can the Question 2 formulation not select stores meaningfully by replacing $p_{ij}$ with $p_i$?}
-\todo{Substitute the probabilities algebraically into your objective and use the assignment constraints to explain what information about store choice remains. Discuss why the two prediction types support different objectives.}
+
+If we replace $p_{ij}$ with $p_i$ in objective~\eqref{eq:expected-usage},
+the objective becomes
+\[
+\sum_{i=1}^{M}\sum_{j=1}^{N}p_i x_{ij} \;=\; 
+\sum_{i=1}^{M}p_i\sum_{j=1}^{N}x_{ij} \;=\; \sum_{i=1}^{M}p_i,
+\]
+because each customer is assigned to exactly one store ($\sum_j x_{ij}=1$). 
+Which means that the objective is then a constant that does not depend on any 
+decision vairable at all, whether it is which stores are selected or 
+where customers are assigned. 
+
+Since every feasible choice of $p$ stores is optimal, the solver would just return some
+arbitrary selection. The prediction $p_i$ tells us how likely a customer is to use the 
+service \emph{at all}, but contains no information about \emph{which} store they would use. 
+So while it can weight how much each customer's travel time matters, it cannot help rank 
+stores by usage.
 
 \section*{Question 4: Optimization Performance}
-\question{Implement both models in \texttt{gurobipy} and test $p=1,\ldots,10$, with a 60-second time limit per model and value of $p$.}
-\todo{Record solver settings, runtime, termination status, and final optimality gap. Identify any run without a feasible incumbent and do not report it as an optimal solution.}
-\figureplaceholder{Insert runtime versus $p$ and optimality gap versus $p$.\\Use distinct, consistent colors for the two models on each plot.}
-\todo{Compare runtimes and, where limits are reached, optimality gaps. Was the supervisor's concern about the larger number of predictions supported by the results? Explain using measured performance.}
+
+We implemented both models and solved each for $p=1,\ldots,10$ with Gurobi~14.0 and 
+a 60-second time limit. Every run ended with an optimal solution and a 0\% optimality gap.
+None of the runs came close to the time limit as you can see from the 
+figure~\ref{fig:part2-runtime-gap} and table~\ref{tab:part2-runtime} below.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{part2_runtime_gap.png}
+    \caption{Gurobi runtime (left) and final optimality gap (right) versus the number of 
+    selected stores $p$ for the \texttt{min-exp-dist} model (purple) and the 
+    \texttt{max-exp-usage} model (red).}
+    \label{fig:part2-runtime-gap}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{l*{10}{c}c}
+\toprule
+$p$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & Total \\ \midrule
+Expected travel time (s) & 5.19 & 3.26 & 3.05 & 2.55 & 2.18 & 2.02 & 1.99 & 4.32 & 1.61 & 1.49 & 27.64 \\
+Expected usage (s) & 5.46 & 3.18 & 1.98 & 1.97 & 1.45 & 1.40 & 1.37 & 1.31 & 1.11 & 1.00 & 20.22 \\ \bottomrule
+\end{tabular}
+\caption{Runtime for each model and value of $p$. Every run terminated with a proven optimal solution.}
+\label{tab:part2-runtime}
+\end{table}
+
+The expected-usage model was slightly faster: 20.22 seconds in total versus 27.64 seconds, 
+and it was as fast or faster for every $p$ except $p=1$. For the expected-usage model, the 
+LP relaxation already gave an integer optimal solution for every $p$. For the 
+expected-travel-time model this was true for every $p$ except $p=8$, which needed a little 
+extra work (4.32 seconds).
+
+Based on these results we can conclude that our supervisor's concern was not supported. 
+Using a prediction for every customer--store pair (108,000 values instead of 3,000) only
+changes the objective coefficients. Both models still have exactly the same variables and
+constraints. In this case, the model with more predictions was not slower, and runtime 
+should not be a reason to avoid it.
 
 \clearpage
 \section*{Question 5: Expected Usage and Travel Distance}
-\question{Plot expected customer usage and expected travel distance versus $p$ for both models.}
-\figureplaceholder{Insert expected number of customers using the service versus $p$.}
-\figureplaceholder{Insert expected travel distance versus $p$, with units.}
-\todo{Define the evaluation formulas and probability weights used for each metric, consistent with the notebook. Distinguish travel distance requested here from travel time optimized in Question 1.}
-\todo{Describe trends and tradeoffs, relate them to each model's objective, and explain how they support the pilot's goals.}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{part2_expected_users_time.png}
+    \caption{Expected number of customers using the service (left) and expected travel 
+    time per expected user (solid) and maximum travel time (dashed) (right) versus $p$. 
+    Both models are scored with the store-level predictions $p_{i,a(i)}$, where $a(i)$ 
+    is the store customer $i$ is assigned to.}
+    \label{fig:part2-users-time}
+\end{figure}
+
+The expected-usage model always has more expected users, because that is exactly what it maximizes.
+Both curves increase with $p$ but with diminishing returns. 
+For the expected-usage model, the first store gives 20.9 expected users, while each store after the 
+fifth adds only 2.1--3.5.
+
+The expected-travel-time model always has the shorter expected trip, because it sends every customer 
+to their closest selected store and weights travel time by $p_i$: at $p=5$, 6.50 minutes per expected 
+user versus 8.32. Its maximum travel time also falls with $p$, from 52.0 to 29.4 minutes. The 
+expected-usage model's maximum stays at 46.7 minutes for $p \ge 4$, because it does not consider 
+travel time directly and assigns many customers to a store that is not their closest.
+
+Recall from Part 1, that the goal of the pilot program is to \"offer in-store pickup and returns
+to reduce delivery costs.\"  For the expected-usage model we aim to target the amount
+of customers using the service as this would directly lead to less deliveries which means less
+delivery costs. Meanwhile, the travel-time model is a proxy measurement for customers using the
+stores as less travel time means more convenience which should lead to more usage of the service
+by customers.
 
 \section*{Question 6: Spatial Comparison for $p=5$}
 \question{Visualize the store each customer is assigned to under each model.}
-\figureplaceholder{Insert assigned-store maps for $p=5$, one per model.\\Label selected stores and provide clear legends.}
-\todo{List selected stores and compare geographic assignment patterns. Do customers generally prefer the closest store by distance? Support the answer using the maps and, if useful, a quantitative comparison.}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \mapOrPlaceholder{part2-min-exp-dist-assigned.png}
+        \caption{Expected travel time (\texttt{min-exp-dist})}
+        \label{fig:part2-map-time}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \mapOrPlaceholder{part2-max-exp-usage-assigned.png}
+        \caption{Expected usage (\texttt{max-exp-usage})}
+        \label{fig:part2-map-usage}
+    \end{subfigure}
+    \caption{The $p=5$ solutions of both Part 2 models, drawn with the notebook's \texttt{plot\_map}. Customers are colored by the store they are assigned to; grey markers are unselected stores.}
+    \label{fig:part2-maps}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+ & Expected travel time ($p=5$) & Expected usage ($p=5$) \\ \midrule
+Selected stores & 5, 7, 15, 23, 35 & 0, 3, 8, 15, 19 \\
+Customers per store & 409, 490, 607, 911, 583 & 599, 554, 600, 555, 692 \\
+Assigned to closest selected store & 100\% & 56.2\% \\
+Expected users ($p_{ij}$) & 27.7 & 52.5 \\
+Expected travel time per expected user & 6.50 min & 8.32 min \\
+Maximum travel time & 42.5 min & 46.7 min \\ \bottomrule
+\end{tabular}
+\caption{Comparison of the $p=5$ solutions of the two Part 2 models.}
+\label{tab:part2-p5}
+\end{table}
+
+The two models share only store 15 (lower Manhattan). The expected-travel-time model spreads its stores across the customer base, with stores on the Upper East Side (5), in upper Manhattan (7), central Brooklyn (23) and Queens (35), and every customer is assigned to their closest selected store (Figure~\ref{fig:part2-map-time}). The expected-usage model puts four of its five stores in Manhattan (0, 3, 8 and 15) and one in southern Brooklyn (19). Together, the four Manhattan stores serve 2,308 customers (77\%) (Figure~\ref{fig:part2-map-usage}). Its map shows mixed colors across Queens, the Bronx and Brooklyn: neighbouring customers there are assigned to different Manhattan stores rather than to the same nearby one. Neither model selects a store on Staten Island, which is why both have a maximum travel time above 40 minutes.
+
+Customers do not generally prefer the closest store. Under the expected-usage solution, only 56.2\% of customers are assigned to their closest selected store; the others are assigned to a store that is on average 3.96 minutes farther away, because their predicted probability of using that store is higher. Across all 36 stores, the store with a customer's highest $p_{ij}$ is also their closest store for only 32.7\% of customers. Travel time still matters: within a customer, $p_{ij}$ tends to fall as $t_{ij}$ rises (average correlation $-0.55$). So the predictions suggest customers prefer nearby stores, but not necessarily the single closest one; for example, customers may prefer stores near where they work or shop.
 
 \clearpage
 \section*{Question 7: Noisy Predictions and Class Imbalance}
 \question{Could small, noisy predictions caused by mostly zero customer--store labels affect the second team's model?}
-\todo{Discuss the class-imbalance concern: even if every customer used exactly one of 36 stores, $35/36\approx97\%$ of customer--store labels would be zero. Explain how prediction error could affect store selection, assignment, expected usage estimates, and realized pilot outcomes. Distinguish prediction quality from solver optimality and justify any proposed checks using course material.}
+
+Yes, this is likely an issue for the store-level predictions. They are very small: the median $p_{ij}$ is 0.0007, and 93\% of them are below 0.01. Their sum over all customers and stores is 327.2 expected users, about half of the 641.7 implied by the customer-level predictions $p_i$, even though each customer's total $\sum_j p_{ij}$ is strongly correlated with $p_i$ (correlation 0.87). This is consistent with a model trained on mostly zero labels that pushes all predictions toward zero.
+
+This affects the optimization in several ways:
+\begin{itemize}
+    \item \emph{Store choice and assignments follow small differences.} For the median customer, the gap between their best and second-best store is only 0.005. Noise of that size can change which store a customer is assigned to, and therefore which stores are selected.
+    \item \emph{The objective adds up many error-prone numbers.} The expected-usage objective is a sum of 3,000 small predictions, so systematic underestimation (as the comparison with $p_i$ suggests) makes the predicted number of users unreliable as an estimate of actual usage.
+    \item \emph{Maximizing selects the errors.} Because the model chooses the stores with the highest predicted usage, it tends to pick stores whose predictions happen to be too high. The realized usage of the selected pilot is then likely to be lower than the model predicts (52.5 expected users at $p=5$).
+\end{itemize}
+The expected-travel-time model is less exposed to this problem: it uses the customer-level predictions $p_i$, which do not suffer from the 97\% zero labels, only as weights on travel times that are known. Before relying on the expected-usage model, we would check whether its selected stores stay the same when the $p_{ij}$ are perturbed or rescaled to match $p_i$.
 
 \section*{Question 8: Recommendation Across All Four Models}
 \question{Which model and how many stores would you recommend for the pilot?}
+
+Table~\ref{tab:four-models} scores the $p=5$ store selection of each model on the same measures, with every customer going to their closest selected store.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Part 1} & \multicolumn{2}{c}{Part 2} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Mean & Worst case & Expected time & Expected usage \\ \midrule
+Selected stores & 1, 7, 23, 31, 35 & 1, 7, 16, 24, 31 & 5, 7, 15, 23, 35 & 0, 3, 8, 15, 19 \\
+Mean travel time (min) & 9.29 & 11.28 & 9.34 & 13.32 \\
+Maximum travel time (min) & 31.7 & 25.4 & 42.5 & 43.0 \\
+$p_i$-weighted travel time (min) & 8.82 & 10.70 & 8.31 & 11.59 \\
+Expected users ($p_{ij}$) & 20.7 & 15.5 & 27.7 & 42.4 \\
+Customers travelling more than 15 min & 6.3\% & 22.6\% & 8.9\% & 37.4\% \\ \bottomrule
+\end{tabular}
+\caption{The $p=5$ selections of all four models, with every customer going to their closest selected store. For the expected-usage model, assigning customers by their highest $p_{ij}$ instead raises its expected users to 52.5.}
+\label{tab:four-models}
+\end{table}
+
 \begin{center}
 \small
 \begin{tabular}{@{}p{0.27\textwidth}p{0.31\textwidth}p{0.32\textwidth}@{}}
 \toprule
 \textbf{Model} & \textbf{Main benefit} & \textbf{Main tradeoff} \\
 \midrule
-Part 1: mean travel time & TODO & TODO \\
-Part 1: worst-case travel time & TODO & TODO \\
-Part 2: expected travel time & TODO & TODO \\
-Part 2: expected customer usage & TODO & TODO \\
+Part 1: mean travel time & Shortest average trip for all customers. & Treats customers who will never use the service the same as likely users. \\
+Part 1: worst-case travel time & Shortest maximum trip (25.4 min). & Driven by a few remote customers; longer trips and fewer expected users for everyone else. \\
+Part 2: expected travel time & Short trips for the customers most likely to use the service, using reliable customer-level predictions. & Ignores store-specific preferences; leaves Staten Island far from a pilot store. \\
+Part 2: expected customer usage & Most predicted users. & Relies on small, noisy store-level predictions; 37.4\% of customers are more than 15 minutes from a pilot store. \\
 \bottomrule
 \end{tabular}
 \end{center}
-\todo{Recommend one of the four models and a specific store count $p$. Use Part 1 and Part 2 results to weigh customer convenience, participation, geographic coverage, diminishing returns, operational cost, runtime, and prediction reliability as relevant. State limitations and avoid inventing cost estimates or results.}
+
+We recommend the \textbf{Part 2 expected-travel-time model with $p=5$ stores}. The pilot's goal is to get many customers to use in-store pickup and returns, so it should focus on customers who are likely to use the service, which the Part 1 models ignore. Among the Part 2 models, the expected-travel-time model uses the customer-level predictions, which are not affected by the class-imbalance issue in Question 7, and keeps trips short: 91.1\% of customers are within 15 minutes of a pilot store. It also does well on the expected-usage measure: its selection has 27.7 expected users under the store-level predictions, more than either Part 1 model (20.7 and 15.5). The expected-usage model predicts more users, but that advantage rests on the predictions we trust least, and its stores are concentrated in Manhattan, leaving many customers far from a pilot store.
+
+We recommend $p=5$ because the benefit of additional stores falls quickly after the first few. For the expected-travel-time model, the objective improves by 0.99 minutes from $p=4$ to $p=5$, but only by 0.59 and 0.37 minutes for the sixth and seventh stores. A pilot should test the service at a manageable number of locations, and five stores cover the main customer clusters in Manhattan, Brooklyn and Queens. We do not have cost data for running a pilot store, so if each store is expensive, fewer stores may be justified; if the predictions are validated, the expected-usage model would be worth revisiting.
 
 % Submission: Part 2 PDF due November 30, 2026, 11:59pm on Gradescope.
 \end{document}
