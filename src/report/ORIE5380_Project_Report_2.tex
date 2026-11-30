@@ -200,35 +200,48 @@ constraints. In this case, the model with more predictions was not slower, and r
 should not be a reason to avoid it.
 
 \clearpage
-\section*{Question 5: Expected Usage and Travel Distance}
+\section*{Question 5: Expected Usage and Travel Time}
+
+Figure~\ref{fig:part2-users-time} shows expected users and travel time per
+predicted user for each model. Model 1's customer-level predictions
+($p_i=641.7$) are independent of store selection; Figure~\ref{fig:part2-users-time}
+(left, solid purple) reflects this constant expected user count. The dashed
+purple curve re-scores Model 1's fixed solution using Model 2's store-level
+predictions $p_{ij}$, showing what Model 1's selection would achieve under
+those predictions if customers used their assigned closest stores.
+
+Model 1's own travel-time measure ($\bar t_1$) decreases from 16.77 minutes
+at $p=1$ to 6.47 at $p=10$. Under store-level predictions, Model 1's
+re-scored count ($\widetilde U_1$) rises from 8.7 to 41.7, while Model 2's
+count ($U_2$) rises from 20.9 to 66.3. At $p=5$, these are 27.7 and 52.5
+respectively. Model 2's larger count reflects its optimization objective;
+both use the same prediction system for direct comparison.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{part2_expected_users_time.png}
-    \caption{Expected number of customers using the service (left) and expected travel 
-    time per expected user (solid) and maximum travel time (dashed) (right) versus $p$. 
-    Both models are scored with the store-level predictions $p_{i,a(i)}$, where $a(i)$ 
-    is the store customer $i$ is assigned to.}
+    \caption{Expected users (left) and expected travel time per predicted user
+    (right) versus $p$. Solid purple uses Model 1's $p_i$. Dashed purple
+    holds Model 1's stores and closest-store assignments fixed and evaluates
+    them assuming Model 2's $p_{ij}$ behavior predictions are accurate. Red
+    shows Model 2's solution under the same $p_{ij}$ assumption.
+    The left panel uses the purple left axis for $U_1$ and the right axis for
+    the two store-level counts. Travel time is measured in minutes.}
     \label{fig:part2-users-time}
 \end{figure}
 
-The expected-usage model always has more expected users, because that is exactly what it maximizes.
-Both curves increase with $p$ but with diminishing returns. 
-For the expected-usage model, the first store gives 20.9 expected users, while each store after the 
-fifth adds only 2.1--3.5.
-
-The expected-travel-time model always has the shorter expected trip, because it sends every customer 
-to their closest selected store and weights travel time by $p_i$: at $p=5$, 6.50 minutes per expected 
-user versus 8.32. Its maximum travel time also falls with $p$, from 52.0 to 29.4 minutes. The 
-expected-usage model's maximum stays at 46.7 minutes for $p \ge 4$, because it does not consider 
-travel time directly and assigns many customers to a store that is not their closest.
-
-Recall from Part 1, that the goal of the pilot program is to \"offer in-store pickup and returns
-to reduce delivery costs.\"  For the expected-usage model we aim to target the amount
-of customers using the service as this would directly lead to less deliveries which means less
-delivery costs. Meanwhile, the travel-time model is a proxy measurement for customers using the
-stores as less travel time means more convenience which should lead to more usage of the service
-by customers.
+For the pilot, the choice between models depends on which constraint is more
+critical: accessibility or reach. Model 1 prioritizes convenience, ensuring
+customers have short trips to their nearest selected store. Model 2 prioritizes
+scale, maximizing the number of customers predicted to use the service. At
+$p=5$, the metrics diverge sharply: Model 1 achieves 6.50 minutes average
+travel time per expected user but serves only 27.7 customers under store-level
+predictions, while Model 2 reaches 52.5 customers but requires 8.32 minutes
+average travel time. The choice reflects a fundamental trade-off. If the pilot
+aims to validate that short convenient access drives adoption, Model 1 tests
+this hypothesis with minimal travel burden. If the pilot aims to reach scale by
+concentrating stores where prediction models identify demand, Model 2 accepts
+longer average trips in exchange for higher predicted usage.
 
 \section*{Question 6: Spatial Comparison for $p=5$}
 \question{Visualize the store each customer is assigned to under each model.}
