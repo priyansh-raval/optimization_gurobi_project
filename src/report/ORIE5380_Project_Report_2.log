@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.22)  30 NOV 2026 19:53
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.3.22)  30 NOV 2026 20:06
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -580,14 +580,10 @@ t line 258.
  [4
 
  <./figures/part2_expected_users_time.png>] [5 <./figures/part2-min-exp-dist-as
-signed.png> <./figures/part2-max-exp-usage-assigned.png>]
-Underfull \hbox (badness 1303) in paragraph at lines 330--331
-[]\OT1/ptm/m/n/9 Ignores store-specific pref-er-ences; leaves
- []
+signed.png> <./figures/part2-max-exp-usage-assigned.png>] [6
 
-[6
-
-] [7] (./ORIE5380_Project_Report_2.aux)
+] [7]
+(./ORIE5380_Project_Report_2.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -597,11 +593,11 @@ ed.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
  ) 
 Here is how much of TeX's memory you used:
- 14099 strings out of 467525
- 221063 string characters out of 5418982
- 662931 words of memory out of 5000000
- 42811 multiletter control sequences out of 15000+600000
- 648523 words of font info for 84 fonts, out of 8000000 for 9000
+ 14097 strings out of 467525
+ 221044 string characters out of 5418982
+ 661931 words of memory out of 5000000
+ 42810 multiletter control sequences out of 15000+600000
+ 646897 words of font info for 82 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  75i,12n,84p,1214b,614s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb
@@ -618,7 +614,7 @@ e/2026/texmf-dist/fonts/type1/urw/courier/ucrr8a.pfb></usr/local/texlive/2026/t
 exmf-dist/fonts/type1/urw/times/utmb8a.pfb></usr/local/texlive/2026/texmf-dist/
 fonts/type1/urw/times/utmr8a.pfb></usr/local/texlive/2026/texmf-dist/fonts/type
 1/urw/times/utmri8a.pfb>
-Output written on ORIE5380_Project_Report_2.pdf (7 pages, 787721 bytes).
+Output written on ORIE5380_Project_Report_2.pdf (7 pages, 783867 bytes).
 PDF statistics:
  139 PDF objects out of 1000 (max. 8388607)
  93 compressed objects within 1 object stream

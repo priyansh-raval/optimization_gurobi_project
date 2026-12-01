@@ -1,6 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1796084317.04184 "/Users/pri/Documents/cornell/opt_proj/src/report/ORIE5380_Project_Report_2.tex" "ORIE5380_Project_Report_2.pdf" "ORIE5380_Project_Report_2" 1796084317.66459 0
-  "/Users/pri/Documents/cornell/opt_proj/src/report/ORIE5380_Project_Report_2.tex" 1796084316.83587 18728 af64be748a2bbc34cb00691fcc1924c6 ""
+["pdflatex"] 1796087191.09049 "ORIE5380_Project_Report_2.tex" "ORIE5380_Project_Report_2.pdf" "ORIE5380_Project_Report_2" 1796087191.6764 0
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/local/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/adobe/courier/pcrr7t.tfm" 1136768653 960 379cc0019370a9e0208a0a3f949f847a ""
@@ -115,9 +114,9 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1787771608 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1774209607 3636776 dc5fa9b6b1453b9d196cd42edf876004 ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "ORIE5380_Project_Report_2.aux" 1796084317.62603 4275 4c35910c38c463924d6be75091364f85 "pdflatex"
-  "ORIE5380_Project_Report_2.out" 1796084317.26723 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
-  "ORIE5380_Project_Report_2.tex" 1796084316.83587 18728 af64be748a2bbc34cb00691fcc1924c6 ""
+  "ORIE5380_Project_Report_2.aux" 1796087191.63541 4275 8b84b9cbc5a6613a893bddcaf24b5fdc "pdflatex"
+  "ORIE5380_Project_Report_2.out" 1796087191.29488 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "ORIE5380_Project_Report_2.tex" 1796087185.14643 20174 fdde55d555d10e55d2174590f87e3198 ""
   "figures/part2-max-exp-usage-assigned.png" 1796078980.78418 336087 4b5355cc20402ff6b1846461441a8fc3 ""
   "figures/part2-min-exp-dist-assigned.png" 1796084209.1976 328026 2fbbe94c7e03b94bbdd4344d035422e8 ""
   "figures/part2_expected_users_time.png" 1796083673.64216 209946 7cfb63f00f2ef0a02e166ce59ec3ef9a ""

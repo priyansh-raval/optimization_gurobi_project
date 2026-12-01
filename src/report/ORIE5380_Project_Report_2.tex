@@ -297,9 +297,51 @@ The model using $p_i$ is less susceptible. It has more positive examples from wh
 
 
 \section*{Question 8}
-\question{Which model and how many stores would you recommend for the pilot?}
 
-Table~\ref{tab:four-models} scores the $p=5$ store selection of each model on the same measures, with every customer going to their closest selected store.
+Based on the models and analysis from both parts, we recommend the Part 2 expected-travel-time model 
+with $p=5$ stores.
+
+We base this recommendation on a the assumption that we must choose one of the four models built during 
+the project and no additional work can be done to refine or validate the models provided by the company's
+other teams.
+
+Going through our models its easy to see that the Part 1 worst-case travel time model is the weakest.
+This model is driven by the few remote customers, which makes it less effective for the majority of 
+users. Knowing the goal of the pilot to maximize the number of customers using in-store pickup and returns,
+it follows that catering to the few outliers would be at the expense of the majority of customers.
+
+The Part 1 expected-travel-time model, while better than the worst-case model, still does not fully address 
+the pilot's goal. It focuses on minimizing travel time for the average customer, but it does not account for
+the likelihood of actual usage. As a result, it may select stores that are convenient for customers who are 
+unlikely to use the service, leaving the more probable users underserved.
+
+This leaves us with just the Part 2 models. As dicussed in the previous question we know that the 
+the expected-customer-usage model relies heavily on store-level predictions, which are noisy and subject 
+to class imbalance, making it less reliable for guiding the pilot.
+
+Meanwhile, the expected-travel-time model in Part 2 leverages customer-level predictions, which are more 
+reliable and less affected by class imbalance, making it a stronger candidate for guiding the pilot. But
+this model is not without its tradeoffs. While it ensures that the selected stores are convenient for the 
+majority of customers, it may still overlook some high-usage customers who are farther away, potentially 
+limiting the overall adoption of the service. But of our options, this model strikes the best balance between
+convenience for the majority of customers and the likelihood of actual usage, making it the most suitable 
+choice for guiding the pilot.
+
+With the model selected, we can now determine the optimal number of stores to include in the pilot.
+We recommend $p=5$ because the benefit of additional stores falls quickly after the first few. For 
+the expected-travel-time model, the objective improves by 0.99 minutes from $p=4$ to $p=5$, but only
+by 0.59 and 0.37 minutes for the sixth and seventh stores. 5 stores is also enough to cover the main 
+customer clusters in the most dense boroughs. 
+
+While we do not have cost data for running a pilot store, if each store is expensive, fewer stores 
+could be justifiable. And if the predictions of the expected-usage model are validated to be more 
+relaiable the expected-usage model would be worth revisiting.
+
+But with just the data and information known right now, we recommend proceeding with the 
+expected-travel-time model and selecting 5 stores for the pilot.
+
+The below table~\ref{tab:four-models} compares the metrics of each model with $p=5$
+on the same measures with every customer going to their closest selected store to summarize.
 
 \begin{table}[htbp]
 \centering
@@ -319,23 +361,4 @@ Customers travelling more than 15 min & 6.3\% & 22.6\% & 8.9\% & 37.4\% \\ \bott
 \label{tab:four-models}
 \end{table}
 
-\begin{center}
-\small
-\begin{tabular}{@{}p{0.27\textwidth}p{0.31\textwidth}p{0.32\textwidth}@{}}
-\toprule
-\textbf{Model} & \textbf{Main benefit} & \textbf{Main tradeoff} \\
-\midrule
-Part 1: mean travel time & Shortest average trip for all customers. & Treats customers who will never use the service the same as likely users. \\
-Part 1: worst-case travel time & Shortest maximum trip (25.4 min). & Driven by a few remote customers; longer trips and fewer expected users for everyone else. \\
-Part 2: expected travel time & Short trips for the customers most likely to use the service, using reliable customer-level predictions. & Ignores store-specific preferences; leaves Staten Island far from a pilot store. \\
-Part 2: expected customer usage & Most predicted users. & Relies on small, noisy store-level predictions; 37.4\% of customers are more than 15 minutes from a pilot store. \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-We recommend the \textbf{Part 2 expected-travel-time model with $p=5$ stores}. The pilot's goal is to get many customers to use in-store pickup and returns, so it should focus on customers who are likely to use the service, which the Part 1 models ignore. Among the Part 2 models, the expected-travel-time model uses the customer-level predictions, which are not affected by the class-imbalance issue in Question 7, and keeps trips short: 91.1\% of customers are within 15 minutes of a pilot store. It also does well on the expected-usage measure: its selection has 27.7 expected users under the store-level predictions, more than either Part 1 model (20.7 and 15.5). The expected-usage model predicts more users, but that advantage rests on the predictions we trust least, and its stores are concentrated in Manhattan, leaving many customers far from a pilot store.
-
-We recommend $p=5$ because the benefit of additional stores falls quickly after the first few. For the expected-travel-time model, the objective improves by 0.99 minutes from $p=4$ to $p=5$, but only by 0.59 and 0.37 minutes for the sixth and seventh stores. A pilot should test the service at a manageable number of locations, and five stores cover the main customer clusters in Manhattan, Brooklyn and Queens. We do not have cost data for running a pilot store, so if each store is expensive, fewer stores may be justified; if the predictions are validated, the expected-usage model would be worth revisiting.
-
-% Submission: Part 2 PDF due November 30, 2026, 11:59pm on Gradescope.
 \end{document}
