@@ -280,32 +280,20 @@ Maximum travel time & 42.5 min & 46.7 min \\ \bottomrule
 \label{tab:part2-p5}
 \end{table}
 
-The two models share only store 15 (lower Manhattan). The expected-travel-time model spreads its stores across the customer base, with stores on the Upper East Side (5), in upper Manhattan (7), central Brooklyn (23) and Queens (35), and every customer is assigned to their closest selected store (Figure~\ref{fig:part2-map-time}). The expected-usage model puts four of its five stores in Manhattan (0, 3, 8 and 15) and one in southern Brooklyn (19). Together, the four Manhattan stores serve 2,308 customers (77\%) (Figure~\ref{fig:part2-map-usage}). Its map shows mixed colors across Queens, the Bronx and Brooklyn: neighbouring customers there are assigned to different Manhattan stores rather than to the same nearby one. Neither model selects a store on Staten Island, which is why both have a maximum travel time above 40 minutes.
+The predictions suggest that customers favor nearby stores, though most do not prefer the single closest one, where closest means shortest travel time. Across all 36 stores, the store with a customer's highest $p_{ij}$ is their closest store for 32.7\% of customers. If customers were equally likely to prefer any of the 36 stores, this share would be only 2.8\% (1/36). The closest store also ranks among a customer's top three for 64.4\% of customers, and within a customer, $p_{ij}$ falls as $t_{ij}$ rises (average correlation $-0.55$). The expected-usage solution shows the same pattern: 56.2\% of customers are assigned to their closest selected store, and the rest to a store 3.96 minutes farther away on average because their predicted probability of using it is higher. Proximity is therefore an important factor in predicted preference, though not the only one; customers may also favor stores near where they work or shop.
 
-Customers do not generally prefer the closest store. Under the expected-usage solution, only 56.2\% of customers are assigned to their closest selected store; the others are assigned to a store that is on average 3.96 minutes farther away, because their predicted probability of using that store is higher. Across all 36 stores, the store with a customer's highest $p_{ij}$ is also their closest store for only 32.7\% of customers. Travel time still matters: within a customer, $p_{ij}$ tends to fall as $t_{ij}$ rises (average correlation $-0.55$). So the predictions suggest customers prefer nearby stores, but not necessarily the single closest one; for example, customers may prefer stores near where they work or shop.
+The maps show the same pattern. The expected-travel-time model assigns every customer to their closest selected store, so its map divides into contiguous regions around stores spread across Manhattan, Brooklyn and Queens (Figure~\ref{fig:part2-map-time}). The expected-usage model places four of its five stores in Manhattan, and these serve 2,308 customers (77\%) (Figure~\ref{fig:part2-map-usage}). Its map mixes colors across Queens, the Bronx and Brooklyn, where neighboring customers are assigned to different stores, so many are not assigned to their closest one. Minimizing expected travel time therefore spreads stores across the customer base, while maximizing expected usage concentrates them at the stores with the highest predicted usage, even when customers must travel farther to reach them.
 
 \clearpage
 \section*{Question 7}
 
-Yes, this could be an issue for the other team's store-level predictions. The values are 
-very small, with the median $p_{ij}$ being 0.0007 and 93\% of them below 0.01. This can 
-affect the results and validity of the optimization.
+Yes, this could be an issue for the model that predicts $p_{ij}$. Very few customers use the service at any particular store, so the model has few positive examples from which to learn what makes a customer more likely to use one store than another. It may therefore learn to predict near-zero probabilities for almost every customer--store pair. The predictions are consistent with this: the median $p_{ij}$ is 0.0007 and 93\% are below 0.01. Their total over all customers and stores is 327.2 expected users, about half of the 641.7 implied by $p_i$. The predictions still carry some signal, since each customer's $\sum_j p_{ij}$ correlates 0.87 with $p_i$, but they appear to understate it and are noisy at this scale.
 
-For the median gap between the best and second-best store is only 0.005. This means that
-the store a customer is assigned to can change often with noise and, when optimizing, 
-exactly which stores get selected. 
+This affects the optimization because store selection depends on small differences between these predicted probabilities. For the median customer, the best and second-best stores differ in $p_{ij}$ by only 0.005, so prediction error of that size could change which store a customer is assigned to and therefore which stores are selected. The expected-usage objective also sums 3,000 of these values, so any error enters the objective directly.
 
-Since the expected usage model's objective is summing 3,000 of these small, noisy predicitions.
-As a result, the optimal value of the objective is unreliable as there is a systemic issue with
-the underlying data's noise in the same magnitude of it's estimation.
+The comparison at $p=5$ illustrates the concern. Scored with $p_{ij}$, the expected-usage solution has 52.5 expected users and the expected-travel-time solution has 27.7. Because the model maximizes, it favors stores whose predictions happen to be too high, so part of this gap may reflect prediction error and not real demand. This selection effect acts against the understatement above, so the net direction of the error is uncertain. The higher predicted usage therefore does not show that the selected stores would attract more customers in practice.
 
-Since these predicted values are unreliable as well and due to the nature of
-optimization and the objective to \emph{maximize}, the model will choose the stores with
-the highest predicted usage which could be as variable
-
-Though the expective travel time model is less exposed to these same issues as it uses
-the customer level predicion which do not suffer from the 97\% zero labels and weighs 
-its decision on known travel times. 
+The model using $p_i$ is less susceptible. It has more positive examples from which to learn, since it only predicts whether a customer uses the service at all, and it uses these predictions only as weights on travel times that are known exactly.
 
 
 \section*{Question 8}
