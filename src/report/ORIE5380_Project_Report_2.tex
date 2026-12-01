@@ -2,6 +2,7 @@
 \usepackage[letterpaper, text={6.875in,8.875in}, top=1in]{geometry}
 \usepackage{times}     % Times text font, as in the sample
 \usepackage{booktabs}  % \toprule / \midrule / \bottomrule tables
+\usepackage{float}    % [H] placement for the final table
 \usepackage{titlesec}
 \usepackage{amssymb}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
@@ -59,13 +60,14 @@
   \IfFileExists{figures/#1}{\includegraphics[width=\linewidth]{#1}}{%
     \fbox{\parbox[c][5cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering \textbf{TODO:} export the $p=5$ assigned-store map\\ to {\footnotesize\texttt{figures/#1}}}}}}
 
-\textbf{Use of AI.}
-Like for Report 1, we chose what to change in the theoretical formulation of the models
-and used Claude and ChatGPT to implment them. We also used ChatGPT to formate and provide feedback on this report.
+\textbf{Use of AI:} As for Report 1, we chose what to change in the theoretical formulation of the models (as in, we wrote down the formulations ourselves) and used Claude Code and ChatGPT to implement them. We also used ChatGPT and Claude Code to format and provide feedback on this report. We stand by the code, results, and discussions presented here.
+
+Throughout, Part 1 Model 1 minimizes mean travel time, Part 1 Model 2 minimizes worst-case travel time,
+Part 2 Model 1 minimizes expected travel time (using $p_i$), and Part 2 Model 2 maximizes expected usage (using $p_{ij}$).
 
 \section*{Question 1}
 
-Select $p$ of $N$ stores to minimize travel time per expected user among $M$ customers.
+Part 2 Model 1: select $p$ of $N$ stores to minimize travel time per expected user among $M$ customers.
 Let $[M]=\{1,\ldots,M\}$ and $[N]=\{1,\ldots,N\}$, and let $t_{ij}$ be the travel time in minutes from customer $i$ to store $j$.
 The fixed prediction $p_i\in[0,1]$ is the probability that customer $i$ uses the service at all.
 
@@ -89,7 +91,8 @@ Both variables are binary, for all $i\in[M]$ and $j\in[N]$.
 \label{eq:expected-time}
 \end{equation}
 This minimizes travel time per expected user, in minutes. We assume $\sum_i p_i>0$ so that this is well-defined.
-Strictly speaking, this constant division doesn't change our answer, so it could always be dropped if equal to 0.
+Dividing by the positive constant $\sum_i p_i$ only rescales the objective and does not change which stores are selected.
+If $\sum_i p_i$ were 0, we would drop this division from the formulation to avoid dividing by zero.
 
 \subsection*{Constraints}
 \begin{center}
@@ -109,11 +112,23 @@ $x_{ij}\in\{0,1\}\quad \forall i\in[M],\ j\in[N]$ & Make customer assignments bi
 \clearpage
 \section*{Question 2}
 
-Select $p$ stores to maximize the expected number of customers using the service.
-Let $p_{ij}\in[0,1]$ be the fixed predicted probability that customer $i$ uses the service when assigned to store $j$.
+Part 2 Model 2: select $p$ of $N$ stores to maximize the expected number of customers using the service among $M$ customers.
+Let $[M]=\{1,\ldots,M\}$ and $[N]=\{1,\ldots,N\}$, and let $p_{ij}\in[0,1]$ be the fixed predicted probability that customer $i$ uses the service when assigned to store $j$.
+We assume each customer is assigned to, and counted at, exactly one selected store.
 
 \subsection*{Decision Variables}
-Use the same binary variables $y_j$ and $x_{ij}$ from Question 1.
+\[
+y_j = \begin{cases}
+1 & \text{if store $j$ is selected},\\
+0 & \text{otherwise},
+\end{cases}
+\qquad
+x_{ij} = \begin{cases}
+1 & \text{if customer $i$ is assigned to store $j$},\\
+0 & \text{otherwise}.
+\end{cases}
+\]
+Both variables are binary, for all $i\in[M]$ and $j\in[N]$.
 
 \subsection*{Objective Function}
 \begin{equation}
@@ -147,10 +162,9 @@ the objective becomes
 \sum_{i=1}^{M}\sum_{j=1}^{N}p_i x_{ij} \;=\; 
 \sum_{i=1}^{M}p_i\sum_{j=1}^{N}x_{ij} \;=\; \sum_{i=1}^{M}p_i,
 \]
-because each customer is assigned to exactly one store ($\sum_j x_{ij}=1$). 
-Which means that the objective is then a constant that does not depend on any 
-decision vairable at all, whether it is which stores are selected or 
-where customers are assigned. 
+because each customer is assigned to exactly one store ($\sum_j x_{ij}=1$).
+The objective is therefore constant across all feasible store selections and
+assignments.
 
 Since every feasible choice of $p$ stores is optimal, the solver would just return some
 arbitrary selection. The prediction $p_i$ tells us how likely a customer is to use the 
@@ -160,17 +174,17 @@ stores by usage.
 
 \section*{Question 4}
 
-We implemented both models and solved each for $p=1,\ldots,10$ with Gurobi~14.0 and 
+We implemented both models and solved each for $p=1,\ldots,10$ with Gurobi~13.0.3 and
 a 60-second time limit. Every run ended with an optimal solution and a 0\% optimality gap.
-None of the runs came close to the time limit as you can see from the 
-figure~\ref{fig:part2-runtime-gap} and table~\ref{tab:part2-runtime} below.
+None of the runs came close to the time limit as you can see from
+Figure~\ref{fig:part2-runtime-gap} and Table~\ref{tab:part2-runtime} below.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{part2_runtime_gap.png}
-    \caption{Gurobi runtime (left) and final optimality gap (right) versus the number of 
-    selected stores $p$ for the \texttt{min-exp-dist} model (purple) and the 
-    \texttt{max-exp-usage} model (red).}
+    \caption{Gurobi runtime (left) and final optimality gap (right) versus the number of
+    selected stores $p$ for Part 2 Model 1 (purple) and Part 2 Model 2 (red).
+    Gap markers are shifted slightly left and right to reveal both zero-valued series.}
     \label{fig:part2-runtime-gap}
 \end{figure}
 
@@ -180,18 +194,18 @@ figure~\ref{fig:part2-runtime-gap} and table~\ref{tab:part2-runtime} below.
 \begin{tabular}{l*{10}{c}c}
 \toprule
 $p$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & Total \\ \midrule
-Expected travel time (s) & 5.19 & 3.26 & 3.05 & 2.55 & 2.18 & 2.02 & 1.99 & 4.32 & 1.61 & 1.49 & 27.64 \\
-Expected usage (s) & 5.46 & 3.18 & 1.98 & 1.97 & 1.45 & 1.40 & 1.37 & 1.31 & 1.11 & 1.00 & 20.22 \\ \bottomrule
+Part 2 Model 1 runtime (s) & 9.53 & 5.87 & 5.52 & 4.64 & 3.93 & 3.67 & 3.64 & 7.22 & 3.56 & 3.07 & 50.64 \\
+Part 2 Model 2 runtime (s) & 11.04 & 4.83 & 3.38 & 3.38 & 2.55 & 2.49 & 2.41 & 2.23 & 2.03 & 2.00 & 36.34 \\ \bottomrule
 \end{tabular}
-\caption{Runtime for each model and value of $p$. Every run terminated with a proven optimal solution.}
+\caption{Gurobi runtime in seconds for each model and value of $p$; totals use unrounded runtimes. Every run terminated with a proven optimal solution.}
 \label{tab:part2-runtime}
 \end{table}
 
-The expected-usage model was slightly faster: 20.22 seconds in total versus 27.64 seconds, 
-and it was as fast or faster for every $p$ except $p=1$. For the expected-usage model, the 
-LP relaxation already gave an integer optimal solution for every $p$. For the 
-expected-travel-time model this was true for every $p$ except $p=8$, which needed a little 
-extra work (4.32 seconds).
+Part 2 Model 2 was faster: 36.34 seconds in total versus 50.64 seconds,
+and it was as fast or faster for every $p$ except $p=1$. For Part 2 Model 2, the
+LP relaxation already gave an integer optimal solution for every $p$. For
+Part 2 Model 1 this was true for every $p$ except $p=8$, which needed a little
+extra work (7.22 seconds).
 
 Based on these results we can conclude that our supervisor's concern was not supported. 
 Using a prediction for every customer--store pair (108,000 values instead of 3,000) only
@@ -202,154 +216,137 @@ should not be a reason to avoid it.
 \clearpage
 \section*{Question 5}
 
-Figure~\ref{fig:part2-users-time} shows expected users and travel time per
-predicted user for each model. Model 1's customer-level predictions
-($p_i=641.7$) are independent of store selection; Figure~\ref{fig:part2-users-time}
-(left, solid purple) reflects this constant expected user count. The dashed
-purple curve re-scores Model 1's fixed solution using Model 2's store-level
-predictions $p_{ij}$, showing what Model 1's selection would achieve under
-those predictions if customers used their assigned closest stores.
+The assignment asks for expected travel distance, but the supplied customer--store
+matrix contains OSRM travel times in minutes, not route distances. Distance cannot
+be recovered from time alone; we therefore plot expected travel time as the
+available measure of customer convenience and label its units explicitly.
+Question 5 does not specify whether to evaluate Part 2 Model 1 with its own
+$p_i$ predictions or with Part 2 Model 2's store-level $p_{ij}$ predictions.
+Figure~\ref{fig:part2-users-time} shows both interpretations. The customer-level
+probabilities sum to $\sum_i p_i=641.7$ independently of store selection;
+the solid purple line is Part 2 Model 1's own, constant expected user count.
+The dashed purple line holds Part 2 Model 1's selected stores and closest-store
+assignments fixed, then re-scores that solution with $p_{ij}$. It shows the
+conditional outcome if Part 2 Model 2's predictions describe customer behavior
+more accurately \emph{and} customers use their assigned closest stores. It is
+not Part 2 Model 1's forecast, and neither its stores nor assignments are
+re-optimized for this scenario.
 
-Model 1's own travel-time measure ($\bar t_1$) decreases from 16.77 minutes
-at $p=1$ to 6.47 at $p=10$. Under store-level predictions, Model 1's
-re-scored count ($\widetilde U_1$) rises from 8.7 to 41.7, while Model 2's
+Part 2 Model 1's own travel-time measure ($\bar t_1$) decreases from 16.77 minutes
+at $p=1$ to 6.47 at $p=10$. Under store-level predictions, Part 2 Model 1's
+re-scored count ($\widetilde U_1$) rises from 8.7 to 41.7, while Part 2 Model 2's
 count ($U_2$) rises from 20.9 to 66.3. At $p=5$, these are 27.7 and 52.5
-respectively. Model 2's larger count reflects its optimization objective;
-both use the same prediction system for direct comparison.
+respectively. Part 2 Model 2's larger count reflects its optimization objective;
+both use the same prediction system for direct comparison. Under that system,
+travel time per predicted user falls overall from 9.84 to 5.26 minutes for
+the Part 2 Model 1 selection and from 9.84 to 7.40 minutes for the Part 2
+Model 2 selection. The latter curve need not fall at every $p$ because
+Part 2 Model 2 optimizes usage rather than travel time.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{part2_expected_users_time.png}
     \caption{Expected users (left) and expected travel time per predicted user
-    (right) versus $p$. Solid purple uses Model 1's $p_i$. Dashed purple
-    holds Model 1's stores and closest-store assignments fixed and evaluates
-    them assuming Model 2's $p_{ij}$ behavior predictions are accurate. Red
-    shows Model 2's solution under the same $p_{ij}$ assumption.
+    (right) versus $p$. Solid purple uses Part 2 Model 1's $p_i$. Dashed purple
+    holds Part 2 Model 1's stores and closest-store assignments fixed and evaluates
+    them assuming Part 2 Model 2's $p_{ij}$ behavior predictions are accurate. Red
+    shows Part 2 Model 2's solution under the same $p_{ij}$ assumption.
     The left panel uses the purple left axis for $U_1$ and the right axis for
     the two store-level counts. Travel time is measured in minutes.}
     \label{fig:part2-users-time}
 \end{figure}
 
-For the pilot, the choice between models depends on which constraint is more
-critical: accessibility or reach. Model 1 prioritizes convenience, ensuring
-customers have short trips to their nearest selected store. Model 2 prioritizes
+For the pilot, the choice between models depends on which goal matters more:
+accessibility or predicted uptake. Part 2 Model 1 prioritizes convenience by
+assigning customers to their nearest selected store. Part 2 Model 2 prioritizes
 scale, maximizing the number of customers predicted to use the service. At
-$p=5$, the metrics diverge sharply: Model 1 achieves 6.50 minutes average
-travel time per expected user but serves only 27.7 customers under store-level
-predictions, while Model 2 reaches 52.5 customers but requires 8.32 minutes
-average travel time. The choice reflects a fundamental trade-off. If the pilot
-aims to validate that short convenient access drives adoption, Model 1 tests
+$p=5$, the metrics diverge sharply. Weighting travel times by the store-level
+predictions $p_{ij}$, Part 2 Model 1 achieves 6.50 minutes average
+travel time per expected user (8.31 minutes under its own $p_i$-weighted objective) but serves only 27.7 customers under store-level
+predictions, while Part 2 Model 2 reaches 52.5 customers but requires 8.32 minutes
+average $p_{ij}$-weighted travel time. The choice reflects a fundamental trade-off. If the pilot
+aims to validate that short convenient access drives adoption, Part 2 Model 1 tests
 this hypothesis with minimal travel burden. If the pilot aims to reach scale by
-concentrating stores where prediction models identify demand, Model 2 accepts
+concentrating stores where prediction models identify demand, Part 2 Model 2 accepts
 longer average trips in exchange for higher predicted usage.
 
 \section*{Question 6}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \mapOrPlaceholder{part2-min-exp-dist-assigned.png}
-        \caption{Expected travel time (\texttt{min-exp-dist})}
+        \caption{Part 2 Model 1 (expected travel time)}
         \label{fig:part2-map-time}
     \end{subfigure}\hfill
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
         \mapOrPlaceholder{part2-max-exp-usage-assigned.png}
-        \caption{Expected usage (\texttt{max-exp-usage})}
+        \caption{Part 2 Model 2 (expected usage)}
         \label{fig:part2-map-usage}
     \end{subfigure}
     \caption{The $p=5$ solutions of both Part 2 models, drawn with the notebook's \texttt{plot\_map}. Customers are colored by the store they are assigned to; grey markers are unselected stores.}
     \label{fig:part2-maps}
 \end{figure}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{lll}
 \toprule
- & Expected travel time ($p=5$) & Expected usage ($p=5$) \\ \midrule
+ & Part 2 Model 1 ($p=5$) & Part 2 Model 2 ($p=5$) \\ \midrule
 Selected stores & 5, 7, 15, 23, 35 & 0, 3, 8, 15, 19 \\
-Customers per store & 409, 490, 607, 911, 583 & 599, 554, 600, 555, 692 \\
+Customers per store & 409, 490, 607, 911, 583 & 599, 554, 599, 556, 692 \\
 Assigned to closest selected store & 100\% & 56.2\% \\
 Expected users ($p_{ij}$) & 27.7 & 52.5 \\
-Expected travel time per expected user & 6.50 min & 8.32 min \\
+$p_{ij}$-weighted travel time per expected user & 6.50 min & 8.32 min \\
 Maximum travel time & 42.5 min & 46.7 min \\ \bottomrule
 \end{tabular}
 \caption{Comparison of the $p=5$ solutions of the two Part 2 models.}
 \label{tab:part2-p5}
 \end{table}
 
-The predictions suggest that customers favor nearby stores, though most do not prefer the single closest one, where closest means shortest travel time. Across all 36 stores, the store with a customer's highest $p_{ij}$ is their closest store for 32.7\% of customers. If customers were equally likely to prefer any of the 36 stores, this share would be only 2.8\% (1/36). The closest store also ranks among a customer's top three for 64.4\% of customers, and within a customer, $p_{ij}$ falls as $t_{ij}$ rises (average correlation $-0.55$). The expected-usage solution shows the same pattern: 56.2\% of customers are assigned to their closest selected store, and the rest to a store 3.96 minutes farther away on average because their predicted probability of using it is higher. Proximity is therefore an important factor in predicted preference, though not the only one; customers may also favor stores near where they work or shop.
+The predictions suggest that proximity matters, although the closest store, defined here by shortest travel time, has the highest $p_{ij}$ for only 32.7\% of customers across all 36 stores. If the highest-probability store were equally likely to be any of the 36, this share would be 2.8\% (1/36). The closest store ranks among a customer's top three for 64.4\% of customers, and within a customer, $p_{ij}$ falls as $t_{ij}$ rises (average correlation $-0.55$). In the Part 2 Model 2 solution, 56.2\% of customers are assigned to their closest selected store; the others are assigned to a store 3.96 minutes farther away on average because its predicted usage probability is higher. These are patterns in predicted usage, not observations of customers' actual store preferences. Customers may also value stores near where they work or shop.
 
-The maps show the same pattern. The expected-travel-time model assigns every customer to their closest selected store, so its map divides into contiguous regions around stores spread across Manhattan, Brooklyn and Queens (Figure~\ref{fig:part2-map-time}). The expected-usage model places four of its five stores in Manhattan, and these serve 2,308 customers (77\%) (Figure~\ref{fig:part2-map-usage}). Its map mixes colors across Queens, the Bronx and Brooklyn, where neighboring customers are assigned to different stores, so many are not assigned to their closest one. Minimizing expected travel time therefore spreads stores across the customer base, while maximizing expected usage concentrates them at the stores with the highest predicted usage, even when customers must travel farther to reach them.
+The maps show the same pattern. Unlike the Part 1 maps, which color each customer by their closest selected store, these maps color each customer by the store the model assigns them to. Part 2 Model 1 assigns every customer to their closest selected store, so its map divides into contiguous regions around stores spread across Manhattan, Brooklyn and Queens (Figure~\ref{fig:part2-map-time}). Part 2 Model 2 places four of its five stores in Manhattan, and these serve 2,308 customers (77\%) (Figure~\ref{fig:part2-map-usage}). Its map mixes colors across Queens, the Bronx and Brooklyn, where neighboring customers are assigned to different stores, so many are not assigned to their closest one. Minimizing expected travel time therefore spreads stores across the customer base, while maximizing expected usage concentrates them at the stores with the highest predicted usage, even when customers must travel farther to reach them.
 
 \clearpage
 \section*{Question 7}
 
-Yes, this could be an issue for the model that predicts $p_{ij}$. Very few customers use the service at any particular store, so the model has few positive examples from which to learn what makes a customer more likely to use one store than another. It may therefore learn to predict near-zero probabilities for almost every customer--store pair. The predictions are consistent with this: the median $p_{ij}$ is 0.0007 and 93\% are below 0.01. Their total over all customers and stores is 327.2 expected users, about half of the 641.7 implied by $p_i$. The predictions still carry some signal, since each customer's $\sum_j p_{ij}$ correlates 0.87 with $p_i$, but they appear to understate it and are noisy at this scale.
+Yes, this could be an issue for the model that predicts $p_{ij}$. With few positive customer--store labels, the model may struggle to distinguish genuine differences among stores from noise. The predictions are small: the median $p_{ij}$ is 0.0007 and 93\% are below 0.01. Summing $p_{ij}$ over all 3,000 customers and all 36 stores gives 327.2, while $\sum_i p_i=641.7$. These totals are not directly comparable as expected user counts: $p_{ij}$ describes use at a particular store, and the pilot assigns each customer to only one selected store. The correlation of 0.87 between $\sum_j p_{ij}$ and $p_i$ suggests similar customer rankings, but neither the small probabilities nor this comparison establishes that $p_{ij}$ is miscalibrated. Validation against held-out outcomes would be needed.
 
-This affects the optimization because store selection depends on small differences between these predicted probabilities. For the median customer, the best and second-best stores differ in $p_{ij}$ by only 0.005, so prediction error of that size could change which store a customer is assigned to and therefore which stores are selected. The expected-usage objective also sums 3,000 of these values, so any error enters the objective directly.
+Potential prediction error matters because store selection depends on small differences between these probabilities. For the median customer, the best and second-best stores differ in $p_{ij}$ by only 0.005; errors of that size could change assignments and, collectively, selected stores. Part 2 Model 2's objective sums 3,000 predicted probabilities, so systematic error would also affect its reported expected usage.
 
-The comparison at $p=5$ illustrates the concern. Scored with $p_{ij}$, the expected-usage solution has 52.5 expected users and the expected-travel-time solution has 27.7. Because the model maximizes, it favors stores whose predictions happen to be too high, so part of this gap may reflect prediction error and not real demand. This selection effect acts against the understatement above, so the net direction of the error is uncertain. The higher predicted usage therefore does not show that the selected stores would attract more customers in practice.
+The comparison at $p=5$ illustrates the concern. Scored with $p_{ij}$, the Part 2 Model 2 solution has 52.5 expected users and the Part 2 Model 1 solution has 27.7. If the predictions are noisy, maximizing them can favor stores with unusually optimistic errors, so the realized advantage may be smaller. Its size and direction cannot be determined from these data. The higher predicted usage therefore does not establish that the selected stores would attract more customers in practice.
 
-The model using $p_i$ is less susceptible. It has more positive examples from which to learn, since it only predicts whether a customer uses the service at all, and it uses these predictions only as weights on travel times that are known exactly.
+Part 2 Model 1 does not depend on the potentially noisy store-specific $p_{ij}$ when selecting stores. It still depends on the accuracy of $p_i$ and on the fixed OSRM travel-time estimates; its reliability is not established by this comparison.
 
 
 \section*{Question 8}
 
-Based on the models and analysis from both parts, we recommend the Part 2 expected-travel-time model 
-with $p=5$ stores.
+We recommend Part 2 Model 1 (expected travel time) with five stores.
 
-We base this recommendation on a the assumption that we must choose one of the four models built during 
-the project and no additional work can be done to refine or validate the models provided by the company's
-other teams.
+Of the four, Part 1 Model 2 (worst-case travel time) is the least aligned with the objectives of the pilot. Store selection is driven largely by the few remote customers, making the selected stores less convenient for the majority of customers: 22.6\% of customers travel more than 15 minutes, against 6.3\% under Part 1 Model 1. This makes it less likely to get more people using in-store pickups and returns, which is what the pilot is attempting.
 
-Going through our models its easy to see that the Part 1 worst-case travel time model is the weakest.
-This model is driven by the few remote customers, which makes it less effective for the majority of 
-users. Knowing the goal of the pilot to maximize the number of customers using in-store pickup and returns,
-it follows that catering to the few outliers would be at the expense of the majority of customers.
+Part 1 Model 1 (mean travel time), while better aligned with the objectives of the pilot, does not account for the likelihood of actual usage, and it is better to include this information (which we have in part 2) than not include it. As a result, Part 1 Model 1 weights every customer equally, so it can place stores near customers who are unlikely to use the service at the expense of those who are likely to. Weighting travel times by each customer's likelihood of use shows this effect: Part 1 Model 1's travel time per expected user is 8.82 minutes, against 8.31 minutes for Part 2 Model 1. This leaves us with the two models from Part 2.
 
-The Part 1 expected-travel-time model, while better than the worst-case model, still does not fully address 
-the pilot's goal. It focuses on minimizing travel time for the average customer, but it does not account for
-the likelihood of actual usage. As a result, it may select stores that are convenient for customers who are 
-unlikely to use the service, leaving the more probable users underserved.
+Of these two, Part 2 Model 2 (expected usage) is most directly aligned with the goal of the pilot. However, as discussed in Question 7, the model relies heavily on store-level predictions whose reliability is uncertain and noisy. These small prediction errors could substantially affect which stores are selected. Moreover, the model concentrates four of the five stores in Manhattan, leaving 37.4\% of customers more than 15 minutes from their closest selected store.
 
-This leaves us with just the Part 2 models. As dicussed in the previous question we know that the 
-the expected-customer-usage model relies heavily on store-level predictions, which are noisy and subject 
-to class imbalance, making it less reliable for guiding the pilot.
+Part 2 Model 1 uses customer-level predictions, which may be more reliable than the store-specific predictions, and selects stores that are convenient for customers likely to use the service. As shown in Table~\ref{tab:four-models}, relative to Part 1 Model 1, it increases mean travel time by 0.05 minutes while reducing $p_i$-weighted travel time by 0.51 minutes. Under the store-level predictions, it also raises predicted usage from 20.7 to 27.7 customers. Although its predicted usage is lower than that of Part 2 Model 2, only 8.9\% of customers are more than 15 minutes from their closest selected store. Of the four models, we believe this model strikes the best balance between geographic accessibility, likelihood of actual usage, and sensitivity to potential prediction errors.
 
-Meanwhile, the expected-travel-time model in Part 2 leverages customer-level predictions, which are more 
-reliable and less affected by class imbalance, making it a stronger candidate for guiding the pilot. But
-this model is not without its tradeoffs. While it ensures that the selected stores are convenient for the 
-majority of customers, it may still overlook some high-usage customers who are farther away, potentially 
-limiting the overall adoption of the service. But of our options, this model strikes the best balance between
-convenience for the majority of customers and the likelihood of actual usage, making it the most suitable 
-choice for guiding the pilot.
+We recommend five stores because the benefits of additional locations diminish after the fifth store. Expected travel time decreases by 0.99 minutes with the fifth store, but by only 0.59 and 0.37 minutes with the sixth and seventh, respectively. The store-level predictions show the same pattern: Part 2 Model 1's predicted users rise from 21.7 to 27.7 with the fifth store, but only to 28.7 with the sixth. At $p=5$, the only customers who travel more than 40 minutes are five customers on Staten Island, so the remaining long trips are concentrated in one remote area and not spread across the customer base.
 
-With the model selected, we can now determine the optimal number of stores to include in the pilot.
-We recommend $p=5$ because the benefit of additional stores falls quickly after the first few. For 
-the expected-travel-time model, the objective improves by 0.99 minutes from $p=4$ to $p=5$, but only
-by 0.59 and 0.37 minutes for the sixth and seventh stores. 5 stores is also enough to cover the main 
-customer clusters in the most dense boroughs. 
+If operating costs are high, fewer stores may be justified. If they are low, perhaps it makes sense to add more stores. Moreover, if the store-level predictions can be validated, Part 2 Model 2 would be worth revisiting.
 
-While we do not have cost data for running a pilot store, if each store is expensive, fewer stores 
-could be justifiable. And if the predictions of the expected-usage model are validated to be more 
-relaiable the expected-usage model would be worth revisiting.
-
-But with just the data and information known right now, we recommend proceeding with the 
-expected-travel-time model and selecting 5 stores for the pilot.
-
-The below table~\ref{tab:four-models} compares the metrics of each model with $p=5$
-on the same measures with every customer going to their closest selected store to summarize.
-
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{lcccc}
 \toprule
  & \multicolumn{2}{c}{Part 1} & \multicolumn{2}{c}{Part 2} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
- & Mean & Worst case & Expected time & Expected usage \\ \midrule
+ & Model 1 & Model 2 & Model 1 & Model 2 \\
+ & (mean) & (worst case) & (expected time) & (expected usage) \\ \midrule
 Selected stores & 1, 7, 23, 31, 35 & 1, 7, 16, 24, 31 & 5, 7, 15, 23, 35 & 0, 3, 8, 15, 19 \\
 Mean travel time (min) & 9.29 & 11.28 & 9.34 & 13.32 \\
 Maximum travel time (min) & 31.7 & 25.4 & 42.5 & 43.0 \\
@@ -357,7 +354,7 @@ $p_i$-weighted travel time (min) & 8.82 & 10.70 & 8.31 & 11.59 \\
 Expected users ($p_{ij}$) & 20.7 & 15.5 & 27.7 & 42.4 \\
 Customers travelling more than 15 min & 6.3\% & 22.6\% & 8.9\% & 37.4\% \\ \bottomrule
 \end{tabular}
-\caption{The $p=5$ selections of all four models, with every customer going to their closest selected store. For the expected-usage model, assigning customers by their highest $p_{ij}$ instead raises its expected users to 52.5.}
+\caption{The $p=5$ selections of all four models, with every customer going to their closest selected store. For Part 2 Model 2, assigning customers by their highest $p_{ij}$ instead raises its expected users to 52.5.}
 \label{tab:four-models}
 \end{table}
 
